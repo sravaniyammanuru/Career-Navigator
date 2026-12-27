@@ -40,24 +40,48 @@ if (!fs.existsSync("data/PG_VERSION"))
     ],
     options,
   );
-if (!fs.existsSync("data/postmaster.pid") || !alive()) {
+import { createRequire } from "node:module";
+const { Client } = createRequire(path.resolve("../lib/db/package.json"))("pg");
+async function ready() {
+  const client = new Client({
+    connectionString: process.env.DATABASE_URL,
+    connectionTimeoutMillis: 1000,
+  });
+  try {
+    await client.connect();
+    await client.query("SELECT 1");
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await client.end();
+  }
+}
+if (!(await ready())) {
+  const pidFile = "data/postmaster.pid";
+  if (fs.existsSync(pidFile)) {
+    const pid = Number(fs.readFileSync(pidFile, "utf8").split("\n")[0]);
+    const tasks = execFileSync(
+      "tasklist.exe",
+      ["/FI", "PID eq " + pid, "/FO", "CSV", "/NH"],
+      { encoding: "utf8", windowsHide: true },
+    );
+    if (
+      !tasks.toLowerCase().includes("postgres.exe") &&
+      tasks.startsWith('"')
+    ) {
+      fs.renameSync(pidFile, pidFile + ".stale-" + Date.now());
+    }
+  }
   const pg = spawn(
     bin + "postgres.exe",
     ["-D", "data", "-h", "127.0.0.1", "-p", "55439"],
     options,
   );
   pg.on("exit", () => process.exit(1));
-  await delay(5000);
-}
-function alive() {
-  try {
-    process.kill(
-      Number(fs.readFileSync("data/postmaster.pid", "utf8").split("\n")[0]),
-      0,
-    );
-    return true;
-  } catch {
-    return false;
+  for (let tries = 0; !(await ready()); tries++) {
+    if (tries >= 60) throw new Error("PostgreSQL did not become ready");
+    await delay(500);
   }
 }
 if (!fs.existsSync("schema-ready")) {

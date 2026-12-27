@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "@embedded-postgres/windows-x64": "^19.0.0-beta.20",
+    "@esbuild/win32-x64": "^0.27.3",
+    "@rollup/rollup-win32-x64-msvc": "^4.59.0",
+    "@tailwindcss/oxide-win32-x64-msvc": "^4.2.1",
+    "lightningcss-win32-x64-msvc": "^1.31.1",
+    "tsx": "^4.21.0"
+  }
+}

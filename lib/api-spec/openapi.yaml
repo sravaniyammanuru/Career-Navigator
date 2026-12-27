@@ -1,0 +1,544 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: WhatsNext - Student Career Guidance API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: careers
+    description: Career paths and roadmaps
+  - name: chat
+    description: AI chat for student queries
+  - name: registrations
+    description: Student consultation registrations
+  - name: payments
+    description: Payment operations
+  - name: admin
+    description: Admin operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /careers:
+    get:
+      operationId: listCareers
+      tags: [careers]
+      summary: List all career paths
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of career paths
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CareerPath"
+
+  /careers/{id}:
+    get:
+      operationId: getCareer
+      tags: [careers]
+      summary: Get a specific career path with full roadmap
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Career path with roadmap
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CareerPathDetail"
+        "404":
+          description: Not found
+
+  /careers/categories:
+    get:
+      operationId: listCareerCategories
+      tags: [careers]
+      summary: Get all career categories with counts
+      responses:
+        "200":
+          description: Categories with career counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CareerCategory"
+
+  /careers/featured:
+    get:
+      operationId: getFeaturedCareers
+      tags: [careers]
+      summary: Get featured/popular career paths
+      responses:
+        "200":
+          description: Featured careers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CareerPath"
+
+  /chat:
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a message to the AI career guidance bot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageRequest"
+      responses:
+        "200":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessageResponse"
+
+  /registrations:
+    post:
+      operationId: createRegistration
+      tags: [registrations]
+      summary: Register for a one-on-one consultation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRegistrationRequest"
+      responses:
+        "201":
+          description: Registration created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Registration"
+        "400":
+          description: Bad request
+
+  /registrations/{id}/status:
+    patch:
+      operationId: updateRegistrationStatus
+      tags: [registrations]
+      summary: Update registration status (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRegistrationStatusRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Registration"
+
+  /admin/registrations:
+    get:
+      operationId: adminListRegistrations
+      tags: [admin]
+      summary: List all registrations for admin
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, scheduled, completed, cancelled]
+      responses:
+        "200":
+          description: All registrations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Registration"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin dashboard stats
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /payments/create-order:
+    post:
+      operationId: createPaymentOrder
+      tags: [payments]
+      summary: Create a payment order for consultation booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentOrderRequest"
+      responses:
+        "200":
+          description: Payment order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentOrder"
+
+  /payments/verify:
+    post:
+      operationId: verifyPayment
+      tags: [payments]
+      summary: Verify and confirm payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyPaymentRequest"
+      responses:
+        "200":
+          description: Payment verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentVerifyResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    CareerPath:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        duration:
+          type: string
+        difficulty:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        averageSalary:
+          type: string
+        jobProspects:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        featured:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, title, category, description, icon, duration, difficulty, averageSalary, jobProspects, tags, featured, createdAt]
+
+    CareerPathDetail:
+      allOf:
+        - $ref: "#/components/schemas/CareerPath"
+        - type: object
+          properties:
+            roadmapSteps:
+              type: array
+              items:
+                $ref: "#/components/schemas/RoadmapStep"
+            youtubeLinks:
+              type: array
+              items:
+                $ref: "#/components/schemas/YoutubeLink"
+            faqs:
+              type: array
+              items:
+                $ref: "#/components/schemas/FAQ"
+          required: [roadmapSteps, youtubeLinks, faqs]
+
+    RoadmapStep:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        duration:
+          type: string
+        phase:
+          type: string
+        order:
+          type: integer
+        skills:
+          type: array
+          items:
+            type: string
+      required: [id, title, description, duration, phase, order, skills]
+
+    YoutubeLink:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        url:
+          type: string
+        channelName:
+          type: string
+        description:
+          type: string
+      required: [id, title, url, channelName, description]
+
+    FAQ:
+      type: object
+      properties:
+        id:
+          type: integer
+        question:
+          type: string
+        answer:
+          type: string
+      required: [id, question, answer]
+
+    CareerCategory:
+      type: object
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+        icon:
+          type: string
+      required: [name, count, icon]
+
+    ChatMessageRequest:
+      type: object
+      properties:
+        message:
+          type: string
+        conversationHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatHistoryItem"
+        careerId:
+          type: integer
+          nullable: true
+      required: [message, conversationHistory]
+
+    ChatHistoryItem:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+      required: [role, content]
+
+    ChatMessageResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+        suggestRegistration:
+          type: boolean
+      required: [reply, suggestRegistration]
+
+    CreateRegistrationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        grade:
+          type: string
+        query:
+          type: string
+        careerId:
+          type: integer
+          nullable: true
+        paymentId:
+          type: string
+          nullable: true
+      required: [name, email, phone, grade, query]
+
+    Registration:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        grade:
+          type: string
+        query:
+          type: string
+        careerId:
+          type: integer
+          nullable: true
+        careerTitle:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [pending, scheduled, completed, cancelled]
+        paymentId:
+          type: string
+          nullable: true
+        paymentStatus:
+          type: string
+          enum: [pending, paid, failed]
+        scheduledAt:
+          type: string
+          nullable: true
+        adminNotes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, name, email, phone, grade, query, status, paymentStatus, createdAt]
+
+    UpdateRegistrationStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, scheduled, completed, cancelled]
+        scheduledAt:
+          type: string
+          nullable: true
+        adminNotes:
+          type: string
+          nullable: true
+      required: [status]
+
+    AdminStats:
+      type: object
+      properties:
+        totalRegistrations:
+          type: integer
+        pendingRegistrations:
+          type: integer
+        scheduledRegistrations:
+          type: integer
+        completedRegistrations:
+          type: integer
+        totalRevenue:
+          type: number
+        popularCareers:
+          type: array
+          items:
+            type: object
+            properties:
+              title:
+                type: string
+              count:
+                type: integer
+            required: [title, count]
+      required: [totalRegistrations, pendingRegistrations, scheduledRegistrations, completedRegistrations, totalRevenue, popularCareers]
+
+    CreatePaymentOrderRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+        currency:
+          type: string
+        registrationData:
+          type: object
+      required: [amount, currency]
+
+    PaymentOrder:
+      type: object
+      properties:
+        orderId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        clientSecret:
+          type: string
+          nullable: true
+      required: [orderId, amount, currency]
+
+    VerifyPaymentRequest:
+      type: object
+      properties:
+        paymentId:
+          type: string
+        orderId:
+          type: string
+        signature:
+          type: string
+          nullable: true
+      required: [paymentId, orderId]
+
+    PaymentVerifyResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success, message]

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /book
+
+Sitemap: https://career-navigator--yammanurusravan.replit.app/sitemap.xml

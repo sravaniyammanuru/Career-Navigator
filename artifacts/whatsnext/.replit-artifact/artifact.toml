@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "WhatsNext - Student Career Guidance"
+version = "1.0.0"
+id = "artifacts/whatsnext"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18771
+
+[services.development]
+run = "pnpm --filter @workspace/whatsnext run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/whatsnext", "run", "build" ]
+publicDir = "artifacts/whatsnext/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18771"
+BASE_PATH = "/"
